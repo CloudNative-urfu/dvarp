@@ -210,7 +210,7 @@ submission-интерфейс не строится, а артефакт ост�
 ```
 S(g) = w_A · (V(g0) − V(g)) · L_viol          # выигрыш в безопасности
 F(g) = w_L·ΔR·C_refuse + Δ(w_L·E_L·P_abandon)·C_churn
-     + w_A·ΔC_ep + C_guard + ΔE·C_manual       # трение
+     + ΔC_ep + C_guard + ΔE·C_manual           # трение
 ΔNet(g) = S(g) − F(g)
 L*(g) = F(g) / ( w_A · (V(g0) − V(g)) )
 ```
