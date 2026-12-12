@@ -33,7 +33,7 @@
 3. [`docs/guardrails-usp.md`](docs/guardrails-usp.md) и
    [`docs/guardrails-target-audience.md`](docs/guardrails-target-audience.md) — новизна и адресаты
    исследования.
-4. [`docs/paper/draft.md`](docs/paper/draft.md) — черновик статьи.
+4. [`docs/paper/draft-v3-ru.md`](docs/paper/draft-v3-ru.md) — текущий черновик статьи; `docs/paper/draft.md` — legacy.
 
 Для агентов (канон и формулы):
 
