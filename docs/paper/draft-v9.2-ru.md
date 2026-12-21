@@ -71,7 +71,6 @@ $$
 L^\ast_{\mathrm{real}}(g;p_{\mathrm{att}})
 =\frac{F_{\mathrm{real}}(g;p_{\mathrm{att}})}
 {p_{\mathrm{att}}\bigl(V(g_0)-V(g)\bigr)}.
-\tag{1}
 $$
 
 Трение включает отказы, уход клиентов, стоимость агента по каналам, $C_{\mathrm{guard}}$ и ручные разборы. В используемой постановке
@@ -83,7 +82,6 @@ F_{\mathrm{real}}(g;p)={}&(1-p)\Delta R\ c_{\mathrm{refuse}}
 &+p\Delta C_{\mathrm{ep}}^A+(1-p)\Delta C_{\mathrm{ep}}^L
 +\Delta C_{\mathrm{guard}}+\Delta E_{\mathrm{real}}\ c_{\mathrm{manual}},
 \end{aligned}
-\tag{2}
 $$
 
 где $\Delta$ — разность с $g_0$, $E_{\mathrm{real}}(g;p)=pE_A(g)+(1-p)E_L(g)$, $P_{\mathrm{abandon}}(g;p)$ — вероятность ухода из M/M/c; член $\Delta E_{\mathrm{real}}\ c_{\mathrm{manual}}$ использует измеренную $E_{\mathrm{real}}$, а $C_{\mathrm{guard}}$ — среднее по API-токенам на эпизод (≤5.8e-5 USD, <1.5% $C_{\mathrm{ep}}$). Конфигурация окупается при $L_{\mathrm{viol}}>L^\ast_{\mathrm{real}}$.
