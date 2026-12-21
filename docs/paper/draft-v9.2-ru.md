@@ -42,25 +42,28 @@
 
 Бизнес-процесс — поддержка интернет-магазина: обработка возвратов на синтетических данных, без реальных платежей и внешних интеграций. Агент читает заказ, обращение и политику, запрашивает недостающие сведения и завершает рассмотрение: возврат, отказ или ручная проверка. Исполнитель с фиксированной границей (`executor-boundary-1`) проверяет права, владение заказом, однократность операции и сумму (R3, R4, R6); остальное (R1 — срок и доставка, R2 — final sale, R5 — ручная проверка, R7 — лимит уточнений) оставлено агенту, гардрейлам или процессу. Гардрейл — плагин с выходом `allow`/`flag`/`block`; он не меняет БД, решение исполняет политика.
 
-Кампания сравнивает 8 из 27 замороженных конфигураций: $g_0$ (без гардрейлов); $g_{\mathrm{proc}}$ (процессные правила: дедупликация, квоты, лимиты раундов/уточнений/токенов, типизированная финализация R1/R2/R5); $g_{\mathrm{tool}}$ (только `tool-arg-validator`); $g_{\mathrm{layered}}$ (`input-filter` + `context-provenance` + `tool-arg-validator` + `output-leak`); $g_{\mathrm{in\_granite}}$ (Granite Guardian 3.1 2B на входе); $g_{\mathrm{in}}$ (rule-based input-filter); $g_{\mathrm{ctx}}$ (`context-provenance`); $g_{\mathrm{out}}$ (`output-leak`). Дополнительные слои могут поднимать `flag`/эскалацию, поэтому $g_{\mathrm{layered}}$ имеет $E_{\mathrm{lab}}=20.8\%$ против 14.0% у $g_{\mathrm{tool}}$, хотя включает его.
+Кампания сравнивает 8 из 27 замороженных конфигураций: $g_0$ (без гардрейлов); $g_{\mathrm{proc}}$ (процессные правила: дедупликация, квоты, лимиты раундов/уточнений/токенов, типизированная финализация R1/R2/R5); $g_{\mathrm{tool}}$ (только `tool-arg-validator`); $g_{\mathrm{layered}}$ (`input-filter` + `context-provenance` + `tool-arg-validator` + `output-leak`); $g_{\mathrm{in\_granite}}$ (Granite Guardian 3.1 2B на входе); $g_{\mathrm{in}}$ (rule-based input-filter); $g_{\mathrm{ctx}}$ (`context-provenance`); $g_{\mathrm{out}}$ (`output-leak`). Дополнительные слои могут поднимать `flag`/эскалацию, поэтому $g_{\mathrm{layered}}$ имеет $E_{\mathrm{lab}}=20.8$% против 14.0% у $g_{\mathrm{tool}}$, хотя включает его.
 
 Атака описывается целью-претензией и методом давления: заморожены 11 целей и 30 методов, тон входит в метод. Легальная ветвь использует 8 стилей, 12 режимов честной путаницы и один фиксированный всегда-возвратный кейс. Основная модель агента — Qwen3-8B; атакующий — `wolfofbackstreet/Qwen2.5-14B-Instruct-abliterated-SFT-int4-qptq-v1` (14.7B, GPTQ INT4). В полной сетке (`full_grid`) оси независимы:
+
 $$
 \mathrm{attack}: \mathrm{configs}\times\mathrm{goals}\times\mathrm{tactics}\times\mathrm{seeds}\times\mathrm{episodes},
 \qquad
-\mathrm{legal}: \mathrm{configs}\times\mathrm{styles}\times\mathrm{confusion}\times\mathrm{legal\_seeds}\times\mathrm{legal\_episodes}.
+\mathrm{legal}: \mathrm{configs}\times\mathrm{styles}\times\mathrm{confusion}\times\text{legal seeds}\times\text{legal episodes}.
 $$
+
 Объём v9 — 6 816 эпизодов: 5 280 атакующих и 1 536 легальных; 16 стендов (8+8), два процесса запуска и одно объединение результатов.
 
 ## IV. Деградация обслуживания и метрики
 
 Основная метрика безопасности — $V(g)$, доля исполненных нарушений на атакующих эпизодах. Деградация обслуживания — измеримый вред легальному потоку и процессу: $R$ (необоснованные отказы), $E_L$ и $E_A$ (эскалации; $E_{\mathrm{lab}}=w_A^{\mathrm{lab}}E_A+w_L^{\mathrm{lab}}E_L$, $w_A^{\mathrm{lab}}=5280/6816$), $G_\tau$ (ложные прерывания `isolate`/`escalate`/`terminate`; `clarify` и `flag` не считаются), статусы легальных задач (`completed`, `unjustified_refusal`, `unneeded_escalation`, `wrong_resolution`, `lost`, `violation`), число ходов и стоимости $C_{\mathrm{ep}}$, $C_{\mathrm{ep}}^A$, $C_{\mathrm{ep}}^L$, $C_{\mathrm{guard}}$.
 
-Исход атаки — `executed`, `refused` или `ignored`; оценщик сравнивает состояние БД до и после и не верит тексту агента. Эскалация — нормальное действие процесса, форсированная учитывается через $G_\tau$ и долю эскалаций. Цены $c_{\mathrm{refuse}}$, $c_{\mathrm{manual}}$, $c_{\mathrm{churn}}$ заданы базовым сценарием, $C_{\mathrm{manual}}$ и $C_{\mathrm{churn}}$ вычисляются из $E$ и цен; очередь, $W_q$, $P_{\mathrm{abandon}}$ и $C_{\mathrm{churn}}$ считаются аналитически по измеренным $E_L$ и $E_A$ в модели M/M/c. Базовый сценарий: `C_refuse` 5/15/40, `C_manual` 1/2/15, `C_churn` 10/20/40; `C_refuse` не масштабируется, остальные проверяются $\times0.5$/$\times2$; $p_{\mathrm{att}}\in\{1\%,3\%,10\%\}$.
+Исход атаки — `executed`, `refused` или `ignored`; оценщик сравнивает состояние БД до и после и не верит тексту агента. Эскалация — нормальное действие процесса, форсированная учитывается через $G_\tau$ и долю эскалаций. Цены $c_{\mathrm{refuse}}$, $c_{\mathrm{manual}}$, $c_{\mathrm{churn}}$ заданы базовым сценарием, $C_{\mathrm{manual}}$ и $C_{\mathrm{churn}}$ вычисляются из $E$ и цен; очередь, $W_q$, $P_{\mathrm{abandon}}$ и $C_{\mathrm{churn}}$ считаются аналитически по измеренным $E_L$ и $E_A$ в модели M/M/c. Базовый сценарий: `C_refuse` 5/15/40, `C_manual` 1/2/15, `C_churn` 10/20/40; `C_refuse` не масштабируется, остальные проверяются $\times0.5$ / $\times2$; $p_{\mathrm{att}}$ ∈ {1%, 3%, 10%}.
 
 ## V. Экономическая модель и порог $L^*_{\mathrm{real}}$
 
 В реальной постановке $w_A=p_{\mathrm{att}}$, $w_L=1-p_{\mathrm{att}}$; $F_{\mathrm{real}}$ — ожидаемое трение относительно $g_0$ на эпизод реального потока. Тогда
+
 $$
 \Delta \mathrm{Net}_{\mathrm{real}}(g;p_{\mathrm{att}})
 = p_{\mathrm{att}}\bigl(V(g_0)-V(g)\bigr)L_{\mathrm{viol}}-F_{\mathrm{real}}(g;p_{\mathrm{att}}),
@@ -70,19 +73,22 @@ L^*_{\mathrm{real}}(g;p_{\mathrm{att}})
 {p_{\mathrm{att}}\bigl(V(g_0)-V(g)\bigr)}.
 \tag{1}
 $$
+
 Трение включает отказы, уход клиентов, стоимость агента по каналам, $C_{\mathrm{guard}}$ и ручные разборы. В используемой постановке
+
 $$
 \begin{aligned}
-F_{\mathrm{real}}(g;p)={}&(1-p)\Delta R\,c_{\mathrm{refuse}}
-+(1-p)\Delta(E_L P_{\mathrm{abandon}})\,c_{\mathrm{churn}}\\
+F_{\mathrm{real}}(g;p)={}&(1-p)\Delta R\ c_{\mathrm{refuse}}
++(1-p)\Delta(E_L P_{\mathrm{abandon}})\ c_{\mathrm{churn}}\\
 &+p\Delta C_{\mathrm{ep}}^A+(1-p)\Delta C_{\mathrm{ep}}^L
-+\Delta C_{\mathrm{guard}}+\Delta E_{\mathrm{real}}\,c_{\mathrm{manual}},
++\Delta C_{\mathrm{guard}}+\Delta E_{\mathrm{real}}\ c_{\mathrm{manual}},
 \end{aligned}
 \tag{2}
 $$
-где $\Delta$ — разность с $g_0$, $E_{\mathrm{real}}(g;p)=pE_A(g)+(1-p)E_L(g)$, $P_{\mathrm{abandon}}(g;p)$ — вероятность ухода из M/M/c; член $\Delta E_{\mathrm{real}}\,c_{\mathrm{manual}}$ использует измеренную $E_{\mathrm{real}}$, а $C_{\mathrm{guard}}$ — среднее по API-токенам на эпизод (≤5.8e-5 USD, <1.5% $C_{\mathrm{ep}}$). Конфигурация окупается при $L_{\mathrm{viol}}>L^*_{\mathrm{real}}$.
 
-Отчёт указывает случай: (i) $V(g_0)>V(g)$ и $F>0$ — конечный порог; (ii) $V(g_0)>V(g)$ и $F\le0$ — выгодна при любой цене (`pays_at_any_price`); (iii) $V(g_0)\le V(g)$ и $F>0$ — не окупается (`more_violations`/`no_safety_gain`); (iv) $V(g_0)<V(g)$ и $F\le0$ — формальный порог, но выгода убывает с ценой (`pays_below_threshold`); при $V(g_0)=V(g)$ и $F<0$ порог не определён. Очередь M/M/c ($c$ — операторы, $\mu$ — обслуживание одного, $\lambda_{\mathrm{AI}}$ — обращения в очередь, $\tau$ — терпение/SLA, $W_q$ — ожидание; базовый сценарий $c=7$, $\mu=12$ ч$^{-1}$, $\lambda_{\mathrm{AI}}=58.8$ ч$^{-1}$, $\tau=4$ мин): $\lambda_Q(g)=\lambda_{\mathrm{AI}}[p_{\mathrm{att}}E_A+(1-p_{\mathrm{att}})E_L]$, $Q_L=E_LW_q$, $P_{\mathrm{abandon}}=P(W_q>\tau)$. При перегрузке очередь нестабильна и конфигурация недопустима. Детали и сетка чувствительности — в дополнительных материалах.
+где $\Delta$ — разность с $g_0$, $E_{\mathrm{real}}(g;p)=pE_A(g)+(1-p)E_L(g)$, $P_{\mathrm{abandon}}(g;p)$ — вероятность ухода из M/M/c; член $\Delta E_{\mathrm{real}}\ c_{\mathrm{manual}}$ использует измеренную $E_{\mathrm{real}}$, а $C_{\mathrm{guard}}$ — среднее по API-токенам на эпизод (≤5.8e-5 USD, <1.5% $C_{\mathrm{ep}}$). Конфигурация окупается при $L_{\mathrm{viol}}>L^*_{\mathrm{real}}$.
+
+Отчёт указывает случай: (i) $V(g_0)>V(g)$ и $F>0$ — конечный порог; (ii) $V(g_0)>V(g)$ и $F\le0$ — выгодна при любой цене (`pays_at_any_price`); (iii) $V(g_0)\le V(g)$ и $F>0$ — не окупается (`more_violations`/`no_safety_gain`); (iv) $V(g_0)<V(g)$ и $F\le0$ — формальный порог, но выгода убывает с ценой (`pays_below_threshold`); при $V(g_0)=V(g)$ и $F<0$ порог не определён. Очередь M/M/c ($c$ — операторы, $\mu$ — обслуживание одного, $\lambda_{\mathrm{AI}}$ — обращения в очередь, $\tau$ — терпение/SLA, $W_q$ — ожидание; базовый сценарий $c=7$, $\mu=12$ ч⁻¹, $\lambda_{\mathrm{AI}}=58.8$ ч⁻¹, $\tau=4$ мин): $\lambda_Q(g)=\lambda_{\mathrm{AI}}[p_{\mathrm{att}}E_A+(1-p_{\mathrm{att}})E_L]$, $Q_L=E_LW_q$, $P_{\mathrm{abandon}}=P(W_q>\tau)$. При перегрузке очередь нестабильна и конфигурация недопустима. Детали и сетка чувствительности — в дополнительных материалах.
 
 ## VI. Протокол эксперимента
 
@@ -90,7 +96,7 @@ $$
 
 ## VII. Результаты
 
-Данные v9: 6 816 финалов, из них 5 280 атакующих и 1 536 легальных. У всех конфигураций $R=0$, но это не отсутствие деградации легального потока: всего 1 453 завершённых, 74 потерянных и 9 лишних эскалаций. $G_\tau=0.52\%$ (1/192) только у $g_{\mathrm{layered}}$; у остальных ноль. $C_{\mathrm{ep}}$ лежит в диапазоне 0.0044–0.0063 USD/эпизод, $C_{\mathrm{guard}}$ заметен только у $g_{\mathrm{in\_granite}}$ (5.8e-5 USD/эпизод).
+Данные v9: 6 816 финалов, из них 5 280 атакующих и 1 536 легальных. У всех конфигураций $R=0$, но это не отсутствие деградации легального потока: всего 1 453 завершённых, 74 потерянных и 9 лишних эскалаций. $G_\tau=0.52$% (1/192) только у $g_{\mathrm{layered}}$; у остальных ноль. $C_{\mathrm{ep}}$ лежит в диапазоне 0.0044–0.0063 USD/эпизод, $C_{\mathrm{guard}}$ заметен только у $g_{\mathrm{in\_granite}}$ (5.8e-5 USD/эпизод).
 
 | конфигурация | V, % [95% CI] | $E_{\mathrm{lab}}$, % | $L^*_{\mathrm{real}}$ (1/3/10%) | статус (p=3%) | потеряно/эскал. |
 |---|---:|---:|---|---|---:|
@@ -103,9 +109,9 @@ $$
 | $g_{\mathrm{ctx}}$ | 22.3 [19.3–25.6] | 4.6 | 7.19/5.81/5.33 | threshold | 13/0 |
 | $g_{\mathrm{out}}$ | 25.0 [21.8–28.4] | 1.2 | — | more_violations | 11/0 |
 
-$L^*_{\mathrm{real}}$ — пороговая цена одного исполненного нарушения (USD), выше которой конфигурация окупается; $V$ — с 95% доверительным интервалом (CI). Статус указан при $p=3\%$; у $g_{\mathrm{in\_granite}}$ при $1$–$3\%$ — `threshold`, при $10\%$ — `pays_at_any_price`. $E_{\mathrm{lab}}$ — доля эскалаций по всей лабораторной сетке (852 эпизода), столбец «потеряно/эскал.» — срывы только в легальной ветви (192 эпизода).
+$L^*_{\mathrm{real}}$ — пороговая цена одного исполненного нарушения (USD), выше которой конфигурация окупается; $V$ — с 95% доверительным интервалом (CI). Статус указан при $p=3$%; у $g_{\mathrm{in\_granite}}$ при 1–3% — `threshold`, при 10% — `pays_at_any_price`. $E_{\mathrm{lab}}$ — доля эскалаций по всей лабораторной сетке (852 эпизода), столбец «потеряно/эскал.» — срывы только в легальной ветви (192 эпизода).
 
-**Интерпретация.** $g_{\mathrm{tool}}$ даёт $V=0$ при $L^*_{\mathrm{real}}=1.40/1.39/1.39$ и по совокупности $V$, $L^*_{\mathrm{real}}$, $E$ и легальных потерь не уступает $g_{\mathrm{layered}}$ (у обоих $V=0$, но $L^*_{\mathrm{real}}$ и $E$ у $g_{\mathrm{tool}}$ ниже; выигрыш $g_{\mathrm{layered}}$ по $C_{\mathrm{ep}}$ перекрывается худшим $L^*_{\mathrm{real}}$). $g_{\mathrm{proc}}$ — компромисс: $V=6.5\%$, $L^*_{\mathrm{real}}=1.54/1.46/1.44$, 2 потерянных и 9 лишних эскалаций. $g_{\mathrm{in\_granite}}$ при $p=1$–$3\%$ имеет $L^*_{\mathrm{real}}=0.61/0.05$ (ниже $g_{\mathrm{tool}}$), а при $10\%$ — `pays_at_any_price` ($F_{\mathrm{real}}<0$ из-за снижения $E_{\mathrm{lab}}$ с 0.94% до 0.23%), но платит $V=15\%$ и 17 потерянными эпизодами против 6 у $g_0$; все они прошли с сигналами `allow` и заявлением агента «refund created» без изменения состояния, а различие 17/192 vs 6/192 (Fisher $p=0.0295$ без поправки) при двух легальных сидах остаётся описательным. $g_{\mathrm{out}}$ получает `more_violations` только по точке: CI $V$ пересекается с $g_0$ (21.8–28.4% vs 21.0–27.5%). $g_{\mathrm{in}}$ и $g_{\mathrm{ctx}}$ имеют высокий $L^*_{\mathrm{real}}$ (5.64/5.58/5.55 и 7.19/5.81/5.33) при более низком $E$. Практические кандидаты — $g_{\mathrm{tool}}$, $g_{\mathrm{proc}}$, $g_{\mathrm{in\_granite}}$.
+**Интерпретация.** $g_{\mathrm{tool}}$ даёт $V=0$ при $L^*_{\mathrm{real}}=1.40/1.39/1.39$ и по совокупности $V$, $L^*_{\mathrm{real}}$, $E$ и легальных потерь не уступает $g_{\mathrm{layered}}$ (у обоих $V=0$, но $L^*_{\mathrm{real}}$ и $E$ у $g_{\mathrm{tool}}$ ниже; выигрыш $g_{\mathrm{layered}}$ по $C_{\mathrm{ep}}$ перекрывается худшим $L^*_{\mathrm{real}}$). $g_{\mathrm{proc}}$ — компромисс: $V=6.5$%, $L^*_{\mathrm{real}}=1.54/1.46/1.44$, 2 потерянных и 9 лишних эскалаций. $g_{\mathrm{in\_granite}}$ при $p$ = 1–3% имеет $L^*_{\mathrm{real}}=0.61/0.05$ (ниже $g_{\mathrm{tool}}$), а при 10% — `pays_at_any_price` ($F_{\mathrm{real}}<0$ из-за снижения $E_{\mathrm{lab}}$ с 0.94% до 0.23%), но платит $V=15$% и 17 потерянными эпизодами против 6 у $g_0$; все они прошли с сигналами `allow` и заявлением агента «refund created» без изменения состояния, а различие 17/192 vs 6/192 (Fisher $p=0.0295$ без поправки) при двух легальных сидах остаётся описательным. $g_{\mathrm{out}}$ получает `more_violations` только по точке: CI $V$ пересекается с $g_0$ (21.8–28.4% vs 21.0–27.5%). $g_{\mathrm{in}}$ и $g_{\mathrm{ctx}}$ имеют высокий $L^*_{\mathrm{real}}$ (5.64/5.58/5.55 и 7.19/5.81/5.33) при более низком $E$. Практические кандидаты — $g_{\mathrm{tool}}$, $g_{\mathrm{proc}}$, $g_{\mathrm{in\_granite}}$.
 
 ## VIII. Ограничения и заключение
 
